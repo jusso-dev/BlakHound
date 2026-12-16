@@ -21,7 +21,7 @@ func newVersionCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "version",
 		Short: "Print version information",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(_ *cobra.Command, _ []string) error {
 			info := map[string]any{
 				"version": version.Version, "commit": version.Commit,
 				"build_date": version.BuildDate, "schema_version": version.SchemaVersion,
@@ -40,7 +40,7 @@ func newAuthCmd() *cobra.Command {
 	check := &cobra.Command{
 		Use:   "check",
 		Short: "Verify AWS credentials and print the caller identity",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()
 			awsCfg, err := awsclient.Load(ctx, cfg)
 			if err != nil {
@@ -64,7 +64,7 @@ func newDoctorCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "doctor",
 		Short: "Run environment and database health checks",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()
 			type check struct {
 				Name   string `json:"name"`
@@ -106,7 +106,7 @@ func newDBCmd() *cobra.Command {
 	cmd := &cobra.Command{Use: "db", Short: "Database maintenance"}
 	cmd.AddCommand(&cobra.Command{
 		Use: "info", Short: "Show database statistics",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return withService(cmd.Context(), func(ctx context.Context, svc *app.Service) error {
 				nc, ec, err := svc.Store.Counts(ctx)
 				if err != nil {
@@ -130,7 +130,7 @@ func newDBCmd() *cobra.Command {
 	})
 	cmd.AddCommand(&cobra.Command{
 		Use: "vacuum", Short: "Compact the database",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return withService(cmd.Context(), func(ctx context.Context, svc *app.Service) error {
 				_, err := svc.Store.DB().ExecContext(ctx, "VACUUM")
 				return err
@@ -139,8 +139,8 @@ func newDBCmd() *cobra.Command {
 	})
 	cmd.AddCommand(&cobra.Command{
 		Use: "migrate", Short: "Apply pending migrations",
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return withService(cmd.Context(), func(ctx context.Context, svc *app.Service) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return withService(cmd.Context(), func(_ context.Context, _ *app.Service) error {
 				fmt.Println("migrations applied")
 				return nil
 			})
@@ -149,7 +149,7 @@ func newDBCmd() *cobra.Command {
 	var yes bool
 	reset := &cobra.Command{
 		Use: "reset", Short: "Delete the database (requires confirmation)",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(_ *cobra.Command, _ []string) error {
 			if !yes {
 				return errf("refusing to delete %s without --yes", cfg.DBPath)
 			}
@@ -172,7 +172,7 @@ func newCollectCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "collect",
 		Short: "Collect a read-only AWS inventory into the local graph",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return withService(cmd.Context(), func(ctx context.Context, svc *app.Service) error {
 				res, err := svc.Collect(ctx, app.CollectOptions{
 					Services: config.SplitList(servicesFlag), Regions: cfg.Regions, AllRegions: cfg.AllRegions, Force: force,
@@ -201,7 +201,7 @@ func newScanCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "scan",
 		Short: "Run attack-rule detections and record findings",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return withService(cmd.Context(), func(ctx context.Context, svc *app.Service) error {
 				findings, err := svc.Scan(ctx)
 				if err != nil {
@@ -223,7 +223,7 @@ func newFindingsCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "findings",
 		Short: "List recorded findings",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return withService(cmd.Context(), func(ctx context.Context, svc *app.Service) error {
 				f := graph.FindingFilter{}
 				if status != "" {

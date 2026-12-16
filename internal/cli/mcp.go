@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -19,7 +20,7 @@ func newMCPCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "mcp",
 		Short: "Run the read-only MCP server (stdio by default)",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return withService(cmd.Context(), func(ctx context.Context, svc *app.Service) error {
 				server := mcp.NewServer(svc, os.Stderr)
 				switch transport {
@@ -49,7 +50,11 @@ func serveHTTP(ctx context.Context, server *mcp.Server, listen string, allowRemo
 	mux := http.NewServeMux()
 	mux.HandleFunc("/mcp", server.HTTPHandler(ctx))
 	fmt.Fprintf(os.Stderr, "blakhound mcp: http server on %s\n", listen)
-	srv := &http.Server{Addr: listen, Handler: mux}
+	srv := &http.Server{
+		Addr:              listen,
+		Handler:           mux,
+		ReadHeaderTimeout: 10 * time.Second,
+	}
 	go func() { <-ctx.Done(); _ = srv.Close() }()
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		return err

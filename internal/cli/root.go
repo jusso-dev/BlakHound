@@ -33,7 +33,7 @@ func newRootCmd() *cobra.Command {
 		Short:         "BlakHound — local-first AWS attack-path discovery CLI and MCP server",
 		SilenceUsage:  true,
 		SilenceErrors: true,
-		PersistentPreRun: func(cmd *cobra.Command, args []string) {
+		PersistentPreRun: func(_ *cobra.Command, _ []string) {
 			cfg.Regions = config.SplitList(regionsFlag)
 			cfg.Normalize()
 		},

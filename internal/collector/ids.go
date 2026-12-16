@@ -1,7 +1,7 @@
 package collector
 
 import (
-	"crypto/sha1"
+	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
 	"time"
@@ -26,7 +26,7 @@ func InlinePolicyNodeID(ownerARN, name string) string {
 
 // EvidenceID returns a stable id derived from its parts.
 func EvidenceID(parts ...string) string {
-	h := sha1.New()
+	h := sha256.New()
 	for _, p := range parts {
 		h.Write([]byte(p))
 		h.Write([]byte{0})
@@ -36,7 +36,7 @@ func EvidenceID(parts ...string) string {
 
 // EdgeID returns a stable id for an edge given its endpoints and type.
 func EdgeID(from, typ, to string) string {
-	h := sha1.New()
+	h := sha256.New()
 	fmt.Fprintf(h, "%s|%s|%s", from, typ, to)
 	return "edge-" + hex.EncodeToString(h.Sum(nil))[:16]
 }

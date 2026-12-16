@@ -15,9 +15,10 @@ import (
 	"strings"
 	"time"
 
+	_ "modernc.org/sqlite" // register pure-Go SQLite driver
+
 	"github.com/jusso-dev/BlakHound/internal/version"
 	"github.com/jusso-dev/BlakHound/pkg/models"
-	_ "modernc.org/sqlite"
 )
 
 //go:embed migrations/*.sql
@@ -47,7 +48,7 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	db.SetMaxOpenConns(1) // serialise writes; modernc sqlite is not concurrent-safe for writes
 	s := &Store{db: db, path: path}
 	if err := s.migrate(ctx); err != nil {
-		db.Close()
+		_ = db.Close()
 		return nil, err
 	}
 	if err := os.Chmod(path, 0o600); err != nil {
@@ -249,7 +250,7 @@ func (s *Store) PruneCollectionScope(ctx context.Context, snapshotID, accountID 
 			args = append(args, region)
 		}
 	}
-	rows, err := tx.QueryContext(ctx, `SELECT id FROM nodes WHERE `+scope, args...)
+	rows, err := tx.QueryContext(ctx, `SELECT id FROM nodes WHERE `+scope, args...) // #nosec G202 -- scope only concatenates static SQL and '?' placeholders
 	if err != nil {
 		return err
 	}
@@ -257,7 +258,7 @@ func (s *Store) PruneCollectionScope(ctx context.Context, snapshotID, accountID 
 	for rows.Next() {
 		var id string
 		if err := rows.Scan(&id); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return err
 		}
 		staleNodeIDs = append(staleNodeIDs, id)
@@ -268,6 +269,7 @@ func (s *Store) PruneCollectionScope(ctx context.Context, snapshotID, accountID 
 
 	var staleEdgeIDs []string
 	if len(edgeTypes) > 0 {
+		// #nosec G202 -- only concatenates static SQL and '?' placeholders
 		edgeQuery := `SELECT DISTINCT e.id FROM edges e
 			LEFT JOIN nodes f ON f.id=e.from_node_id LEFT JOIN nodes t ON t.id=e.to_node_id
 			WHERE e.snapshot_id<>? AND e.type IN (` + placeholders(len(edgeTypes)) + `)
@@ -302,7 +304,7 @@ func (s *Store) PruneCollectionScope(ctx context.Context, snapshotID, accountID 
 		for edgeRows.Next() {
 			var id string
 			if err := edgeRows.Scan(&id); err != nil {
-				edgeRows.Close()
+				_ = edgeRows.Close()
 				return err
 			}
 			staleEdgeIDs = append(staleEdgeIDs, id)
@@ -312,7 +314,7 @@ func (s *Store) PruneCollectionScope(ctx context.Context, snapshotID, accountID 
 		}
 	}
 	if len(staleNodeIDs) > 0 {
-		q := `SELECT id FROM edges WHERE from_node_id IN (` + placeholders(len(staleNodeIDs)) + `) OR to_node_id IN (` + placeholders(len(staleNodeIDs)) + `)`
+		q := `SELECT id FROM edges WHERE from_node_id IN (` + placeholders(len(staleNodeIDs)) + `) OR to_node_id IN (` + placeholders(len(staleNodeIDs)) + `)` // #nosec G202 -- '?' placeholders only
 		nodeArgs := make([]any, 0, len(staleNodeIDs)*2)
 		for _, id := range staleNodeIDs {
 			nodeArgs = append(nodeArgs, id)
@@ -327,7 +329,7 @@ func (s *Store) PruneCollectionScope(ctx context.Context, snapshotID, accountID 
 		for attachedRows.Next() {
 			var id string
 			if err := attachedRows.Scan(&id); err != nil {
-				attachedRows.Close()
+				_ = attachedRows.Close()
 				return err
 			}
 			staleEdgeIDs = append(staleEdgeIDs, id)
@@ -343,10 +345,10 @@ func (s *Store) PruneCollectionScope(ctx context.Context, snapshotID, accountID 
 			values[i] = id
 		}
 		marks := placeholders(len(values))
-		if _, err := tx.ExecContext(ctx, `DELETE FROM edge_evidence WHERE edge_id IN (`+marks+`)`, values...); err != nil {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM edge_evidence WHERE edge_id IN (`+marks+`)`, values...); err != nil { // #nosec G202 -- '?' placeholders only
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `DELETE FROM edges WHERE id IN (`+marks+`)`, values...); err != nil {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM edges WHERE id IN (`+marks+`)`, values...); err != nil { // #nosec G202 -- '?' placeholders only
 			return err
 		}
 	}
@@ -355,7 +357,7 @@ func (s *Store) PruneCollectionScope(ctx context.Context, snapshotID, accountID 
 		for i, id := range staleNodeIDs {
 			values[i] = id
 		}
-		if _, err := tx.ExecContext(ctx, `DELETE FROM nodes WHERE id IN (`+placeholders(len(values))+`)`, values...); err != nil {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM nodes WHERE id IN (`+placeholders(len(values))+`)`, values...); err != nil { // #nosec G202 -- '?' placeholders only
 			return err
 		}
 	}
@@ -534,7 +536,7 @@ func (s *Store) AllNodes(ctx context.Context) ([]models.Node, error) {
 
 const edgeCols = `id,from_node_id,to_node_id,type,effect,conditions,properties,confidence,first_seen_at,last_seen_at,snapshot_id`
 
-func (s *Store) scanEdge(ctx context.Context, rs interface{ Scan(...any) error }) (models.Edge, error) {
+func (s *Store) scanEdge(_ context.Context, rs interface{ Scan(...any) error }) (models.Edge, error) {
 	var e models.Edge
 	var cond, props, first, last string
 	var effect, conf sql.NullString
@@ -589,7 +591,7 @@ func (s *Store) OutEdges(ctx context.Context, fromID string, edgeTypes []string)
 	q := `SELECT ` + edgeCols + ` FROM edges WHERE from_node_id=?`
 	args := []any{fromID}
 	if len(edgeTypes) > 0 {
-		q += ` AND type IN (` + placeholders(len(edgeTypes)) + `)`
+		q += ` AND type IN (` + placeholders(len(edgeTypes)) + `)` // #nosec G202 -- '?' placeholders only
 		for _, t := range edgeTypes {
 			args = append(args, t)
 		}
@@ -622,7 +624,7 @@ func (s *Store) InEdges(ctx context.Context, toID string, edgeTypes []string) ([
 	q := `SELECT ` + edgeCols + ` FROM edges WHERE to_node_id=?`
 	args := []any{toID}
 	if len(edgeTypes) > 0 {
-		q += ` AND type IN (` + placeholders(len(edgeTypes)) + `)`
+		q += ` AND type IN (` + placeholders(len(edgeTypes)) + `)` // #nosec G202 -- '?' placeholders only
 		for _, t := range edgeTypes {
 			args = append(args, t)
 		}
@@ -695,7 +697,7 @@ func (s *Store) Search(ctx context.Context, q string, types []string, limit int)
 	query := `SELECT ` + nodeCols + ` FROM nodes WHERE (LOWER(name) LIKE ? OR LOWER(arn) LIKE ?)`
 	args := []any{like, like}
 	if len(types) > 0 {
-		query += ` AND type IN (` + placeholders(len(types)) + `)`
+		query += ` AND type IN (` + placeholders(len(types)) + `)` // #nosec G202 -- '?' placeholders only
 		for _, t := range types {
 			args = append(args, t)
 		}

@@ -32,7 +32,7 @@ var accessRules = []accessRule{
 // DeriveResourceAccess emits identity-based access edges (can-read, can-decrypt,
 // can-invoke, can-consume, can-publish) from principals to sensitive resources,
 // using the IAM evaluation engine. Confidence reflects unresolved conditions.
-func DeriveResourceAccess(ctx context.Context, store *graph.Store, snapshotID, accountID string) (int, error) {
+func DeriveResourceAccess(ctx context.Context, store *graph.Store, snapshotID, _ string) (int, error) {
 	now := time.Now().UTC()
 	users, err := store.NodesByType(ctx, models.NodeIAMUser)
 	if err != nil {
