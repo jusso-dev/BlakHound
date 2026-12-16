@@ -20,7 +20,7 @@ var exposableTypes = []string{
 // a public addressing signal, a world-open resource port, and a public subnet.
 // A known network ACL must also allow the port for definite confidence; missing
 // ACL data is retained as possible so permission gaps remain visible.
-func DeriveNetworkExposure(ctx context.Context, store *graph.Store, snapshotID, accountID string) (int, error) {
+func DeriveNetworkExposure(ctx context.Context, store *graph.Store, snapshotID, _ string) (int, error) {
 	now := time.Now().UTC()
 	openSGs, err := internetOpenSecurityGroups(ctx, store)
 	if err != nil {

@@ -77,7 +77,7 @@ func (s *Store) ListFindings(ctx context.Context, f FindingFilter) ([]models.Fin
 		}
 	}
 	if len(f.Status) > 0 {
-		q += ` AND status IN (` + placeholders(len(f.Status)) + `)`
+		q += ` AND status IN (` + placeholders(len(f.Status)) + `)` // #nosec G202 -- '?' placeholders only
 		for _, v := range f.Status {
 			args = append(args, v)
 		}

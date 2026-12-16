@@ -29,7 +29,7 @@ func newPathCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "path",
 		Short: "Find attack paths between nodes",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			if from == "" {
 				return errf("--from is required")
 			}
@@ -107,7 +107,7 @@ func newExposureCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "exposure",
 		Short: "List resources reachable from the internet",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return withService(cmd.Context(), func(ctx context.Context, svc *app.Service) error {
 				exposed, err := svc.InternetExposure(ctx)
 				if err != nil {
@@ -170,7 +170,7 @@ func newGraphCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "graph",
 		Short: "Export the graph (table|json|mermaid|dot)",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return withService(cmd.Context(), func(ctx context.Context, svc *app.Service) error {
 				nodes, err := svc.Store.AllNodes(ctx)
 				if err != nil {

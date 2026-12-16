@@ -62,14 +62,14 @@ func (s *Server) onPromptGet(params json.RawMessage) (any, *rpcError) {
 	}, nil
 }
 
-func replaceAll(s, old, new string) string {
+func replaceAll(s, old, replacement string) string {
 	out := ""
 	for {
 		i := indexOf(s, old)
 		if i < 0 {
 			return out + s
 		}
-		out += s[:i] + new
+		out += s[:i] + replacement
 		s = s[i+len(old):]
 	}
 }

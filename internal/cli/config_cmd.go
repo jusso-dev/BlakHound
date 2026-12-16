@@ -25,7 +25,7 @@ func newConfigCmd() *cobra.Command {
 	cmd := &cobra.Command{Use: "config", Short: "Configuration helpers"}
 	cmd.AddCommand(&cobra.Command{
 		Use: "show", Short: "Show effective configuration",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(_ *cobra.Command, _ []string) error {
 			view := map[string]any{
 				"db": cfg.DBPath, "profile": cfg.Profile, "region": cfg.Region,
 				"regions": cfg.Regions, "output": cfg.Output, "log_level": cfg.LogLevel,
@@ -38,7 +38,7 @@ func newConfigCmd() *cobra.Command {
 	})
 	cmd.AddCommand(&cobra.Command{
 		Use: "init", Short: "Create the default data directory",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(_ *cobra.Command, _ []string) error {
 			dir := filepath.Dir(cfg.DBPath)
 			if err := os.MkdirAll(dir, 0o700); err != nil {
 				return err
@@ -54,13 +54,14 @@ func newProfilesCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "profiles",
 		Short: "List AWS profiles from the shared config file",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(_ *cobra.Command, _ []string) error {
 			path := os.Getenv("AWS_CONFIG_FILE")
 			if path == "" {
 				home, _ := os.UserHomeDir()
 				path = filepath.Join(home, ".aws", "config")
 			}
-			b, err := os.ReadFile(path)
+			path = filepath.Clean(path)
+			b, err := os.ReadFile(path) // #nosec G304,G703 -- CLI intentionally reads user-configured AWS_CONFIG_FILE path
 			if err != nil {
 				return fmt.Errorf("read aws config: %w", err)
 			}
@@ -87,7 +88,7 @@ func newAdminsCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "admins",
 		Short: "List principals with effective administrator findings",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return withService(cmd.Context(), func(ctx context.Context, svc *app.Service) error {
 				all, err := svc.Store.ListFindings(ctx, graph.FindingFilter{})
 				if err != nil {
@@ -110,7 +111,7 @@ func newCrossAccountCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "cross-account",
 		Short: "List roles with external or wildcard trust",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return withService(cmd.Context(), func(ctx context.Context, svc *app.Service) error {
 				roles, err := svc.Store.NodesByType(ctx, models.NodeIAMRole)
 				if err != nil {

@@ -2,7 +2,7 @@ package analysis
 
 import (
 	"context"
-	"crypto/sha1"
+	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
 	"time"
@@ -19,7 +19,7 @@ var companionServiceActions = []string{
 }
 
 // Scan runs the rule engine against the current graph and upserts findings.
-func Scan(ctx context.Context, store *graph.Store, snapshotID string, accountID string) ([]models.Finding, error) {
+func Scan(ctx context.Context, store *graph.Store, snapshotID, _ string) ([]models.Finding, error) {
 	rules, err := LoadRules()
 	if err != nil {
 		return nil, err
@@ -202,7 +202,7 @@ func newFinding(r Rule, source, target, snapshotID string, now time.Time, eviden
 }
 
 func fingerprint(parts ...string) string {
-	h := sha1.New()
+	h := sha256.New()
 	for _, p := range parts {
 		h.Write([]byte(p))
 		h.Write([]byte{0})

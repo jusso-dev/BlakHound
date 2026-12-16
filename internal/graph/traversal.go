@@ -19,19 +19,19 @@ type TraverseOptions struct {
 const defaultMaxDepth = 8
 const defaultLimit = 25
 
-// rawPath is an ordered list of edges.
-type rawPath []models.Edge
+// RawPath is an ordered list of edges.
+type RawPath []models.Edge
 
 // ShortestPath returns the shortest path (by edge count) from -> to using BFS,
 // or nil if none exists within MaxDepth.
-func (s *Store) ShortestPath(ctx context.Context, from, to string, opt TraverseOptions) (rawPath, error) {
+func (s *Store) ShortestPath(ctx context.Context, from, to string, opt TraverseOptions) (RawPath, error) {
 	maxDepth := opt.MaxDepth
 	if maxDepth <= 0 {
 		maxDepth = defaultMaxDepth
 	}
 	type qitem struct {
 		node string
-		path rawPath
+		path RawPath
 	}
 	visited := map[string]bool{from: true}
 	queue := []qitem{{node: from}}
@@ -55,7 +55,7 @@ func (s *Store) ShortestPath(ctx context.Context, from, to string, opt TraverseO
 			if visited[e.ToNodeID] {
 				continue
 			}
-			np := append(append(rawPath{}, cur.path...), e)
+			np := append(append(RawPath{}, cur.path...), e)
 			if e.ToNodeID == to {
 				return np, nil
 			}
@@ -68,7 +68,7 @@ func (s *Store) ShortestPath(ctx context.Context, from, to string, opt TraverseO
 
 // AllPaths enumerates simple (acyclic) paths from -> to up to MaxDepth, capped
 // at Limit. Uses DFS with an on-path visited set for cycle protection.
-func (s *Store) AllPaths(ctx context.Context, from, to string, opt TraverseOptions) ([]rawPath, error) {
+func (s *Store) AllPaths(ctx context.Context, from, to string, opt TraverseOptions) ([]RawPath, error) {
 	maxDepth := opt.MaxDepth
 	if maxDepth <= 0 {
 		maxDepth = defaultMaxDepth
@@ -77,10 +77,10 @@ func (s *Store) AllPaths(ctx context.Context, from, to string, opt TraverseOptio
 	if limit <= 0 {
 		limit = defaultLimit
 	}
-	var out []rawPath
+	var out []RawPath
 	onPath := map[string]bool{from: true}
-	var dfs func(node string, path rawPath) error
-	dfs = func(node string, path rawPath) error {
+	var dfs func(node string, path RawPath) error
+	dfs = func(node string, path RawPath) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -98,7 +98,7 @@ func (s *Store) AllPaths(ctx context.Context, from, to string, opt TraverseOptio
 			if !confidenceOK(e.Confidence, opt.MinConf) || onPath[e.ToNodeID] {
 				continue
 			}
-			np := append(append(rawPath{}, path...), e)
+			np := append(append(RawPath{}, path...), e)
 			target := e.ToNodeID == to
 			if opt.ToType != "" {
 				if n, err := s.GetNode(ctx, e.ToNodeID); err == nil && n != nil && n.Type == opt.ToType {
@@ -126,7 +126,7 @@ func (s *Store) AllPaths(ctx context.Context, from, to string, opt TraverseOptio
 // confidenceOK reports whether edge confidence meets the minimum threshold.
 // Ordering: definite > possible > unknown/blocked. Empty min = accept all
 // except blocked.
-func confidenceOK(edgeConf, min string) bool {
+func confidenceOK(edgeConf, minConf string) bool {
 	if edgeConf == models.ConfidenceBlocked {
 		return false
 	}
@@ -142,14 +142,14 @@ func confidenceOK(edgeConf, min string) bool {
 			return 0
 		}
 	}
-	if min == "" {
+	if minConf == "" {
 		return true
 	}
-	return rank(edgeConf) >= rank(min)
+	return rank(edgeConf) >= rank(minConf)
 }
 
-// BuildAttackPath converts a rawPath (edge list) into an explained AttackPath.
-func (s *Store) BuildAttackPath(ctx context.Context, p rawPath) (models.AttackPath, error) {
+// BuildAttackPath converts a RawPath (edge list) into an explained AttackPath.
+func (s *Store) BuildAttackPath(ctx context.Context, p RawPath) (models.AttackPath, error) {
 	if len(p) == 0 {
 		return models.AttackPath{}, fmt.Errorf("empty path")
 	}
